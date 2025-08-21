@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ana Julia Chaves e Amanda Pacheco</title>
+  <style>
+    body {
+      margin: 0;
+      background-color: rgb(255, 255, 255);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Courier New', Courier, monospace;
+      user-select: none;
+    }
+
+    canvas {
+      background-color: black;
+      border: 4px solid rgb(255, 0, 0);
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="pong" width="800" height="400"></canvas>
+
+  <script>
+    const canvas = document.getElementById('pong');
+    const ctx = canvas.getContext('2d');
+  
+    const lar = canvas.width;
+    const alt = canvas.height;
+  
+    const raquete_lar = 10;
+    const raquete_alt = 60;
+    const bola_tam = 15;
+  
+    let raqueteD = {
+      x: 10,
+      y: alt / 2 - raquete_alt / 2,
+      dy: 0,
+      speed: 8
+    };
+  
+    let raqueteE = {
+      x: lar - raquete_lar - 10,
+      y: alt / 2 - raquete_alt / 2,
+      dy: 0,
+      speed: 8
+    };
+  
+    let bola = {
+      x: lar / 2 - bola_tam / 2,
+      y: alt / 2 - bola_tam / 2,
+      size: bola_tam,
+      dx: 5,
+      dy: 5,
+    };
+
+  
+    let pontuacaoE = 0;
+    let pontuacaoD = 0;
+    let jogoPausado = false;
+
+    //limpa o canvas; desenha as raquetes em vermelho;
+    //desenha a bola em branco; mostra a pontuação dos jogadores; exibe mensagem de pausa se necessário
+    function desenhar() {
+      ctx.clearRect(0, 0, lar, alt);
+      
+  
+      ctx.fillStyle = 'red';
+      ctx.fillRect(raqueteD.x, raqueteD.y, raquete_lar, raquete_alt);
+      ctx.fillRect(raqueteE.x, raqueteE.y, raquete_lar, raquete_alt);
+  
+      ctx.fillStyle = 'white';
+      ctx.beginPath();
+      ctx.arc(bola.x + bola.size / 2, bola.y + bola.size / 2, bola.size / 2, 0, Math.PI * 2);
+      ctx.fill();
+  
+      ctx.font = '30px Courier New';
+      ctx.fillText(pontuacaoD, lar / 4, 30);
+      ctx.fillText(pontuacaoE, 3 * lar / 4, 30);
+  
+      if (jogoPausado) {
+        ctx.font = '20px Courier New center';
+        ctx.fillText("Pressione qualquer tecla para continuar", lar / 2 - 180, alt / 2);
+      }
+    }
+
+    // mover as raquetes com base na velocidade; atualiza a posição da bola; detecta colisões com as bordas e raquetes;
+    // atualiza pontuação se a bola sair da tela
+    function atualizar() {
+      if (jogoPausado) return;
+  
+      raqueteD.y += raqueteD.dy;
+      raqueteE.y += raqueteE.dy;
+  
+      raqueteD.y = Math.max(0, Math.min(alt - raquete_alt, raqueteD.y));
+      raqueteE.y = Math.max(0, Math.min(alt - raquete_alt, raqueteE.y));
+  
+      bola.x += bola.dx;
+      bola.y += bola.dy;
+  
+      if (bola.y < 0 || bola.y + bola.size > alt) {
+        bola.dy *= -1;
+      }
+  
+      if (
+        bola.x <= raqueteD.x + raquete_lar &&
+        bola.y + bola.size >= raqueteD.y &&
+        bola.y <= raqueteD.y + raquete_alt
+      ) {
+        bola.dx *= -1;
+      }
+  
+      if (
+        bola.x + bola.size >= raqueteE.x &&
+        bola.y + bola.size >= raqueteE.y &&
+        bola.y <= raqueteE.y + raquete_alt
+      ) {
+        bola.dx *= -1;
+      }
+  
+      if (bola.x < 0) {
+        pontuacaoE++;
+        pausarJogo();
+      }
+  
+      if (bola.x > lar) {
+        pontuacaoD++;
+        pausarJogo();
+      }
+    }
+    //Para a bola e exibe mensagem de pausa
+    function pausarJogo() {
+      jogoPausado = true;
+      bola.x = lar / 2 - bola.size / 2;
+      bola.y = alt / 2 - bola.size / 2;
+      bola.dx = 0;
+      bola.dy = 0;
+    }
+  
+    //desenhar a linha na vertical e no centro 
+    function desenharlinha() {
+      var coluna = 0;
+      for(;coluna<canvas.height;coluna++){
+        if(coluna%2==0){
+          ctx.fillText("|", canvas.width/2, coluna);
+        }
+      }      
+    }
+    //Reinicia a bola com direção aleatória
+    function continuarJogo() {
+      bola.dx = 5 * (Math.random() > 0.5 ? 1 : -1);
+      bola.dy = 5 * (Math.random() > 0.5 ? 1 : -1);
+      jogoPausado = false;
+    }
+    //Zera pontuação e reposiciona raquetes e bola
+    function reiniciarTudo() {
+      pontuacaoE = 0;
+      pontuacaoD = 0;
+      raqueteD.y = alt / 8 - raquete_alt / 8;
+      raqueteE.y = alt / 8 - raquete_alt / 8;
+      pausarJogo();
+    }
+    //detectar as teclas pressionadas para mover as raquetes ou reiniciar o jogo 
+    document.addEventListener('keydown', function (event) {
+      switch (event.key) {
+        case 'ArrowUp':
+          raqueteE.dy = -raqueteE.speed;
+          break;
+        case 'ArrowDown':
+          raqueteE.dy = raqueteE.speed;
+          break;
+        case 'w':
+          raqueteD.dy = -raqueteD.speed;
+          break;
+        case 's':
+          raqueteD.dy = raqueteD.speed;
+          break;
+        case ' ':
+          reiniciarTudo();
+          break;
+        default:
+          if (jogoPausado) continuarJogo();
+          break;
+      }
+    });
+    // parar o movimento quando a tecla for solta 
+    document.addEventListener('keyup', function (event) {
+      switch (event.key) {
+        case 'ArrowUp':
+        case 'ArrowDown':
+          raqueteE.dy = 0;
+          break;
+        case 'w':
+        case 's':
+          raqueteD.dy = 0;
+          break;
+      }
+    });
+    //atualiza e desenha o jogo 
+    function jogo() {
+      atualizar();
+      desenhar();
+      requestAnimationFrame(jogo);
+      desenharlinha();
+    }
+  
+    jogo();
+  </script>
+  
+</body>
+</html>
